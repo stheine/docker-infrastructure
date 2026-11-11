@@ -1148,7 +1148,7 @@ services:
     hostname: noop
 
   octoprint:
-    image: octoprint/octoprint:1.11.7
+    image: octoprint/octoprint:1.11.8
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
     restart: unless-stopped
