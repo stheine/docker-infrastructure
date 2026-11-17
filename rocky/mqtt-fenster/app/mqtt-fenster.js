@@ -19,6 +19,7 @@ const timeoutToNotify = ms('15m');
 // ###########################################################################
 // Globals
 
+const friendlyNames   = {};
 let   healthInterval;
 const hostname        = os.hostname();
 const notified        = {};
@@ -64,98 +65,110 @@ const triggerNotify = async function(raum) {
 //  });
 };
 
-(async() => {
-  // #########################################################################
-  // Startup
-  logger.info(`Startup --------------------------------------------------`);
+// #########################################################################
+// Startup
+logger.info(`Startup --------------------------------------------------`);
 
-  // #########################################################################
-  // Init MQTT
-  mqttClient = await mqtt.connectAsync('tcp://192.168.6.5:1883', {clientId: hostname});
+// #########################################################################
+// Init MQTT
+mqttClient = await mqtt.connectAsync('tcp://192.168.6.5:1883', {clientId: hostname});
 
-  // #########################################################################
-  // Register MQTT events
+// #########################################################################
+// Register MQTT events
 
-  mqttClient.on('connect',    ()  => logger.info('mqtt.connect'));
-  mqttClient.on('reconnect',  ()  => logger.info('mqtt.reconnect'));
-  mqttClient.on('close',      ()  => _.noop() /* logger.info('mqtt.close') */);
-  mqttClient.on('disconnect', ()  => logger.info('mqtt.disconnect'));
-  mqttClient.on('offline',    ()  => logger.info('mqtt.offline'));
-  mqttClient.on('error',      err => logger.info('mqtt.error', err));
-  mqttClient.on('end',        ()  => _.noop() /* logger.info('mqtt.end') */);
+mqttClient.on('connect',    ()  => logger.info('mqtt.connect'));
+mqttClient.on('reconnect',  ()  => logger.info('mqtt.reconnect'));
+mqttClient.on('close',      ()  => _.noop() /* logger.info('mqtt.close') */);
+mqttClient.on('disconnect', ()  => logger.info('mqtt.disconnect'));
+mqttClient.on('offline',    ()  => logger.info('mqtt.offline'));
+mqttClient.on('error',      err => logger.info('mqtt.error', err));
+mqttClient.on('end',        ()  => _.noop() /* logger.info('mqtt.end') */);
 
-  healthInterval = setInterval(async() => {
-    await mqttClient.publishAsync(`mqtt-fenster/health/STATE`, 'OK');
-  }, ms('1min'));
+healthInterval = setInterval(async() => {
+  await mqttClient.publishAsync(`mqtt-fenster/health/STATE`, 'OK');
+}, ms('1min'));
 
-  mqttClient.on('message', async(topic, messageBuffer) => {
-    const messageRaw = messageBuffer.toString();
+mqttClient.on('message', async(topic, messageBuffer) => {
+  const messageRaw = messageBuffer.toString();
+
+  try {
+    let message;
 
     try {
-      let message;
+      message = JSON.parse(messageRaw);
+    } catch{
+      message = messageRaw;
+    }
 
-      try {
-        message = JSON.parse(messageRaw);
-      } catch{
-        // ignore
-        // logger.debug('JSON.parse', {messageRaw, errMessage: err.message});
+    switch(topic) {
+      case 'vito/tele/SENSOR':
+        tempAussen = message.tempAussen;
+        break;
+
+      case 'homeassistant/binary_sensor/fenstersensor_badezimmer/friendly_name':
+      case 'homeassistant/binary_sensor/fenstersensor_kinderbad/friendly_name':
+      case 'homeassistant/binary_sensor/fenstersensor_toilette/friendly_name':
+      case 'homeassistant/binary_sensor/fenstersensor_test/friendly_name': {
+        const name = topic.replace(/^homeassistant\/binary_sensor\/(?<name>.*)\/friendly_name$/, '$<name>');
+
+        friendlyNames[name] = message.replace(/^FensterSensor /, '');
+        break;
       }
 
-      switch(topic) {
-        case 'vito/tele/SENSOR':
-          tempAussen = message.tempAussen;
-          break;
-
-        case 'Zigbee/FensterSensor Toilette':
-        case 'Zigbee/FensterSensor Kinderbad':
-        case 'Zigbee/FensterSensor Badezimmer':
-        case 'Zigbee/FensterSensor Sonoff 1': {
-          if(tempAussen === undefined) {
-            return;
-          }
-
-          const {contact} = message;
-          const raum      = topic.replace('Zigbee/FensterSensor ', '');
-
-          // logger.trace('Fenster', {raum, tempAussen, contact});
-
-          if(contact) {
-            if(notified[raum]) {
-              Reflect.deleteProperty(notified, raum);
-            }
-
-            if(timeouts[raum]) {
-              logger.debug('clearTimeout', {raum});
-              clearTimeout(timeouts[raum]);
-              Reflect.deleteProperty(timeouts, raum);
-            }
-          } else if(!notified[raum] && !timeouts[raum] && tempAussen <= notifyTempLimit) {
-            logger.debug('setTimeout', {raum});
-            timeouts[raum] = setTimeout(async() => {
-              Reflect.deleteProperty(timeouts, raum);
-
-              await triggerNotify(raum);
-
-              notified[raum] = true;
-            }, timeoutToNotify);
-          }
-          break;
+      case 'homeassistant/binary_sensor/fenstersensor_badezimmer/state':
+      case 'homeassistant/binary_sensor/fenstersensor_kinderbad/state':
+      case 'homeassistant/binary_sensor/fenstersensor_toilette/state':
+      case 'homeassistant/binary_sensor/fenstersensor_test/state': {
+        if(tempAussen === undefined) {
+          return;
         }
 
-        default:
-          logger.error(`Unhandled topic '${topic}'`, message);
-          break;
+        const contact = message === 'off';
+        const name    = topic.replace(/^homeassistant\/binary_sensor\/(?<name>.*)\/state$/, '$<name>');
+        const raum    = friendlyNames[name];
+
+        // logger.debug('Fenster', {raum, tempAussen, contact, name, message});
+
+        if(contact) {
+          if(notified[raum]) {
+            Reflect.deleteProperty(notified, raum);
+          }
+
+          if(timeouts[raum]) {
+            logger.debug('clearTimeout', {raum});
+            clearTimeout(timeouts[raum]);
+            Reflect.deleteProperty(timeouts, raum);
+          }
+        } else if(!notified[raum] && !timeouts[raum] && tempAussen <= notifyTempLimit) {
+          logger.debug('setTimeout', {raum});
+          timeouts[raum] = setTimeout(async() => {
+            Reflect.deleteProperty(timeouts, raum);
+
+            await triggerNotify(raum);
+
+            notified[raum] = true;
+          }, timeoutToNotify);
+        }
+        break;
       }
-    } catch(err) {
-      logger.error(`Failed mqtt handling for '${topic}': ${messageRaw}`, err);
+
+      default:
+        logger.error(`Unhandled topic '${topic}'`, message);
+        break;
     }
-  });
+  } catch(err) {
+    logger.error(`Failed mqtt handling for '${topic}': ${messageRaw}`, err);
+  }
+});
 
-  mqttClient.subscribeAsync('vito/tele/SENSOR');
-  mqttClient.subscribeAsync('Zigbee/FensterSensor Toilette');
-  mqttClient.subscribeAsync('Zigbee/FensterSensor Kinderbad');
-  mqttClient.subscribeAsync('Zigbee/FensterSensor Badezimmer');
-  mqttClient.subscribeAsync('Zigbee/FensterSensor Sonoff 1');
+await mqttClient.subscribeAsync('vito/tele/SENSOR');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_badezimmer/friendly_name');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_badezimmer/state');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_kinderbad/friendly_name');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_kinderbad/state');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_toilette/friendly_name');
+await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_toilette/state');
+// await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_test/friendly_name');
+// await mqttClient.subscribeAsync('homeassistant/binary_sensor/fenstersensor_test/state');
 
-  await mqttClient.publishAsync(`mqtt-fenster/health/STATE`, 'OK');
-})();
+await mqttClient.publishAsync(`mqtt-fenster/health/STATE`, 'OK');
