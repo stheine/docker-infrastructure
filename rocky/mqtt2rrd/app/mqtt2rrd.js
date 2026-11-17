@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 /* eslint-disable camelcase */
-/* eslint-disable max-len */
 /* eslint-disable unicorn/no-useless-spread */
 
 // import fsPromises from 'node:fs/promises';
@@ -403,103 +402,6 @@ mqttClient.on('message', async(topic, messageBuffer) => {
         break;
       }
 
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/chargingStatus/chargePower_kW': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              chargePowerKw: message,
-            },
-          };
-        }
-        break;
-      }
-
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/batteryStatus/cruisingRangeElectric_km': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              cruisingRangeKm: message,
-            },
-          };
-        }
-        break;
-      }
-
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/batteryStatus/currentSOC_pct': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              batterySoc: message,
-            },
-          };
-        }
-        break;
-      }
-
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/temperatureBatteryStatus/temperatureHvBatteryMax_K': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              tempBatteryMaxK: message,
-            },
-          };
-        }
-        break;
-      }
-
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/temperatureBatteryStatus/temperatureHvBatteryMin_K': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              tempBatteryMinK: message,
-            },
-          };
-        }
-        break;
-      }
-
-      case 'vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/odometerStatus/odometer': {
-        // logger.info(topic, message);
-        if(message) {
-          const file = '/var/auto/auto.rrd';
-
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              odometer: message,
-            },
-          };
-        }
-        break;
-      }
-
-
       case 'Wind/tele/SENSOR': {
         // logger.info(topic, message);
         const file = '/var/jalousie/jalousie.rrd';
@@ -514,55 +416,33 @@ mqttClient.on('message', async(topic, messageBuffer) => {
         break;
       }
 
-      case 'Zigbee/LuftSensor Büro': {
-        if(message.humidity && message.temperature) {
-          // logger.info(topic, message);
-          const file = '/var/jalousie/jalousie.rrd';
+      case 'homeassistant/sensor/luftsensor_wohnzimmer_luftfeuchtigkeit/state': {
+        // logger.info(topic, message);
+        const file = '/var/jalousie/jalousie.rrd';
 
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              bueroHumidity:    message.humidity,
-              bueroTemperature: message.temperature,
-            },
-          };
-        }
+        files.push(file);
+        update[file] = {
+          ...update[file],
+          ...{
+            humidity: message,
+          },
+        };
         break;
       }
 
-      case 'Zigbee/LuftSensor Wohnzimmer': {
-        if(message.humidity && message.temperature) {
-          // logger.info(topic, message);
-          const file = '/var/jalousie/jalousie.rrd';
+      case 'homeassistant/sensor/luftsensor_wohnzimmer_temperatur/state': {
+        // logger.info(topic, message);
+        const file = '/var/jalousie/jalousie.rrd';
 
-          files.push(file);
-          update[file] = {
-            ...update[file],
-            ...{
-              humidity:       message.humidity,
-              temperatureDht: message.temperature,
-            },
-          };
-        }
+        files.push(file);
+        update[file] = {
+          ...update[file],
+          ...{
+            temperatureDht: message,
+          },
+        };
         break;
       }
-
-//      case 'Zigbee/bridge/response/networkmap': {
-//        // Trigger by mosquitto_pub -h 192.168.6.5 -t Zigbee/bridge/request/networkmap -m graphviz
-//        await new Promise(resolve => {
-//          graphviz.parse(message?.data?.value, graph => {
-//            graph.render('png', async render => {
-//              await fsPromises.writeFile('/var/www/zigbee/map.png', render);
-//
-//              logger.info('Updated map at https://heine7.de/zigbee/map.png');
-//
-//              resolve();
-//            });
-//          });
-//        });
-//        break;
-//      }
 
       default:
         logger.error(`Unhandled topic '${topic}'`, message);
@@ -584,6 +464,8 @@ await mqttClient.subscribeAsync('FritzBox/tele/SENSOR');
 await mqttClient.subscribeAsync('FritzBox/speedtest/result');
 await mqttClient.subscribeAsync('Fronius/solar/tele/SENSOR');
 await mqttClient.subscribeAsync('JalousieBackend/tele/SENSOR');
+await mqttClient.subscribeAsync('homeassistant/sensor/luftsensor_wohnzimmer_temperatur/state');
+await mqttClient.subscribeAsync('homeassistant/sensor/luftsensor_wohnzimmer_luftfeuchtigkeit/state');
 await mqttClient.subscribeAsync('Regen/tele/SENSOR');
 await mqttClient.subscribeAsync('Sonne/tele/SENSOR');
 await mqttClient.subscribeAsync('strom/tele/SENSOR');
@@ -594,15 +476,6 @@ await mqttClient.subscribeAsync('tasmota/heizstab/tele/SENSOR');
 await mqttClient.subscribeAsync('tasmota/heizstab/tele/STATE');
 await mqttClient.subscribeAsync('vito/tele/SENSOR');
 await mqttClient.subscribeAsync('Wind/tele/SENSOR');
-// await mqttClient.subscribeAsync('Zigbee/bridge/response/networkmap');
-await mqttClient.subscribeAsync('Zigbee/LuftSensor Büro');
-await mqttClient.subscribeAsync('Zigbee/LuftSensor Wohnzimmer');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/chargingStatus/chargePower_kW');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/batteryStatus/cruisingRangeElectric_km');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/charging/batteryStatus/currentSOC_pct');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/temperatureBatteryStatus/temperatureHvBatteryMax_K');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/temperatureBatteryStatus/temperatureHvBatteryMin_K');
-await mqttClient.subscribeAsync('vwsfriend/vehicles/WVWZZZE1ZPP505932/domains/measurements/odometerStatus/odometer');
 
 healthInterval = setInterval(async() => {
   await mqttClient.publishAsync(`mqtt2rrd/health/STATE`, 'OK');
