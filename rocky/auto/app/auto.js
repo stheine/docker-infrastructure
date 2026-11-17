@@ -47,6 +47,7 @@ const hostname        = os.hostname();
 const clientId        = `${hostname}-${Math.random().toString(16).slice(2, 8)}`;
 // const packageJson     = await fsExtra.readJson('./package.json');
 
+let   chargeCurrentSofort;
 let   chargeEndTimeout;
 let   chargeStartTimeout;
 let   ladestartLevel;
@@ -314,7 +315,7 @@ const triggerSofort = async function() {
     //   await mqttClient.publishAsync('auto/cmnd/vwTargetSocPending', JSON.stringify(70), {retain: true});
     // }
 
-    await setChargeCurrent(16000);
+    await setChargeCurrent(9000);
     await startCharging();
   }
 };
@@ -517,8 +518,8 @@ const checkPVUeberschussLaden = async function() {
     //   pvProductionKw:        _.round(pvProductionKw, 1),
     // });
 
-    if(['Überschuss', 'Überschuss+'].includes(chargeMode)) {
-      if(wallboxState === 'Lädt') {
+    if(['Sofort', 'Sofort+', 'Überschuss', 'Überschuss+'].includes(chargeMode)) {
+      if(wallboxState === 'Lädt' && ['Überschuss', 'Überschuss+'].includes(chargeMode)) {
         if(hausBatterySocPct < 90 && lastPvProductionKwAvg < 1.5 ||
           hausBatterySocPct < 80 && lastPvProductionKwAvg < 2.5 && pvProductionKw <= 4 ||
           hausBatterySocPct < 70 && lastPvProductionKwAvg < 4 && now > maxSunTime ||
@@ -543,10 +544,11 @@ const checkPVUeberschussLaden = async function() {
             chargeBatteryKw = 0.5;
           }
 
-          const currentMa = _.max([
+          const currentMa = Math.max(
+            ['Sofort', 'Sofort+'].includes(chargeMode) ? chargeCurrentSofort : null,
             6000,
-            _.round((lastPvProductionKwAvg - 0.3 - chargeBatteryKw) * 1000 / 3 / 230 * 1000),
-          ]);
+            _.round((lastPvProductionKwAvg - 0.3 - chargeBatteryKw) * 1000 / 3 / 230 * 1000)
+          );
 
           // logger.debug(`calc current=${currentMa}`);
 
@@ -669,6 +671,12 @@ mqttClient.on('message', async(topic, messageBuffer) => {
         //   break;
 
         case 'setChargeCurrent':
+          await setChargeCurrent(message);
+          break;
+
+        case 'setChargeCurrentSofort':
+          chargeCurrentSofort = message;
+
           await setChargeCurrent(message);
           break;
 
