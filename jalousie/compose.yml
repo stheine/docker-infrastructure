@@ -8,12 +8,11 @@ volumes:
       device: /mnt/qnap_linux/data/jalousie
       o: bind
 
-  pihole_etc_pihole:
+  pihole-doh_etc_pihole:
     driver: local
     driver_opts:
       type: none
-        # device: /mnt/qnap_linux/data/pihole/etc_pihole
-      device: /var/opt/pihole
+      device: /var/opt/pihole-doh
       o: bind
 
 services:
@@ -39,7 +38,7 @@ services:
       - jalousie:/var/jalousie:nocopy
       - ./jalousie-backend/app:/app
     depends_on:
-      - pihole
+      - pihole-doh
 
   jalousie-io:
     restart: always
@@ -54,22 +53,19 @@ services:
       - jalousie:/var/jalousie:nocopy
       - ./jalousie-io/app:/app
     depends_on:
-      - pihole
+      - pihole-doh
 
   noop:
     restart: always
     build: noop
     hostname: pi-jalousie-noop
 
-  pihole:
+  pihole-doh:
     restart: always
-    image: pihole/pihole:latest
+    image: devzwf/pihole-dot-doh:latest
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
     hostname: pi-jalousie-pihole
-    # shm_size: '200mb'
-    # dns:
-    # - 192.168.6.1
     ports:
       - "53:53/tcp"
       - "53:53/udp"
@@ -77,9 +73,10 @@ services:
       - "443:443/tcp"
     environment:
       TZ: 'Europe/Berlin'
+      FTLCONF_dns_upstreams: '127.1.1.1#5153;127.0.0.1#5335'
       FTLCONF_dns_listeningMode: 'all'
     volumes:
-      - pihole_etc_pihole:/etc/pihole
+      - pihole-doh_etc_pihole:/etc/pihole
 
   portainer_agent:
     restart: always
@@ -102,7 +99,7 @@ services:
     ports:
       - 31038:31038
     depends_on:
-      - pihole
+      - pihole-doh
 
   watchtower:
     image: nickfedor/watchtower
