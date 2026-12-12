@@ -566,8 +566,11 @@ mqttClient.on('message', async(topic, messageBuffer) => {
                 if(solcastLimitPvHours <= 3 && zaehlerLeistung < -1000) {
                   logger.info(`Einspeisung (${-zaehlerLeistung}W). Trigger Spülmaschine.`);
                   triggerOn = true;
-                } else if((batteryLeistung > 800 && batteryLevel > 40) || batteryLevel > 70) {
-                  logger.info(`Battery (${batteryLeistung}W/${batteryLevel}%). Trigger Spülmaschine.`);
+                } else if(batteryLeistung > 800 && batteryLevel > 40) {
+                  logger.info(`Akku (${batteryLeistung}W/${batteryLevel}%). Trigger Spülmaschine.`);
+                  triggerOn = true;
+                } else if(solarDachLeistung > 500 && batteryLevel > 70) {
+                  logger.info(`Produktion (${solarDachLeistung}W/${batteryLevel}%). Trigger Spülmaschine.`);
                   triggerOn = true;
                 } else if(nowUtc > maxSun) {
                   logger.info(`Max sun. Trigger Spülmaschine.`);
