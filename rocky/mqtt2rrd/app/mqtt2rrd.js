@@ -73,7 +73,7 @@ mqttClient.on('message', async(topic, messageBuffer) => {
       // logger.debug('JSON.parse', {messageRaw, errMessage: err.message});
     }
 
-    if(message.last_seen &&
+    if(message?.last_seen &&
       Temporal.Instant.compare(Temporal.Now.instant().subtract('PT6H'), Temporal.Instant.from(message.last_seen)) === 1
     ) {
       // outdated
