@@ -1397,7 +1397,9 @@ services:
     environment:
       WATCHTOWER_LABEL_ENABLE: 1
       WATCHTOWER_NOTIFICATIONS: shoutrrr
-      WATCHTOWER_NOTIFICATION_URL: smtp://localhost:25?starttls=No&fromAddress=technik@heine7.de&fromName=rocky-watchtower&toAddresses=technik@heine7.de
+      WATCHTOWER_NOTIFICATION_URL: smtp://postfix:25?starttls=No&fromAddress=technik@heine7.de&fromName=rocky-watchtower&toAddresses=technik@heine7.de
+    depends_on:
+      - postfix
 
   wordpress:
     image: wordpress
