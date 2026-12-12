@@ -1100,16 +1100,23 @@ services:
 
   nginx:
     restart: always
-    build: nginx
+    image: nginx:alpine
+    labels:
+      - "autoheal-unhealthy=true"
+      - "com.centurylinklabs.watchtower.enable=true"
     hostname: nginx
     stop_signal: SIGINT
     ports:
       - 80:80
       - 443:443
+    environment:
+      - TZ=TZ Europe/Berlin
     volumes:
       - letsencrypt:/etc/letsencrypt
       - letsencrypt_www:/var/letsencrypt
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     healthcheck:
       test: ["CMD", "curl", "--fail", "--fail-early", "--silent", "--show-error", "--output", "/dev/null", "--max-time", "2",
         "https://heine7.de",
@@ -1123,8 +1130,6 @@ services:
       interval: 30s
       timeout: 10s
       retries: 10
-    labels:
-      - "autoheal-unhealthy=true"
     depends_on:
       - apache2
       - homer
