@@ -40,11 +40,17 @@ const stopProcess = async function() {
     healthInterval = undefined;
   }
 
-  dns.destroy();
-  dns = undefined;
+  if(dns) {
+    dns.destroy();
+    dns = undefined;
+  }
 
-  await mqttClient.endAsync();
-  mqttClient = undefined;
+  if(mqttClient) {
+    await mqttClient.publishAsync('dns/failed', null, {retain: true});
+
+    await mqttClient.endAsync();
+    mqttClient = undefined;
+  }
 
   logger.info(`Shutdown -------------------------------------------------`);
 };
@@ -91,7 +97,9 @@ const checkDnsServers = async function() {
     logger.debug(`Nicht verfügbare DNS-Server: ${unavailableCount} / ${dnsServers.length}`);
 
     if(unavailableCount >= dnsServers.length - 1) {
-      await mqttClient.publishAsync('dns/failed', `${unavailableCount} DNS-Server sind nicht erreichbar.`, {retain: true});
+      await mqttClient.publishAsync('dns/failed',
+        `${unavailableCount} DNS-Server sind nicht erreichbar.`,
+        {retain: true});
 
       logger.debug(`MQTT-Nachricht gesendet: ${unavailableCount} DNS-Server sind nicht erreichbar.`);
     }
