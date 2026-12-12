@@ -36,8 +36,10 @@ $wgResourceBasePath = $wgScriptPath;
 
 ## The URL path to the logo.  Make sure you change this from the default,
 ## or else you'll overwrite your logo when you upgrade!
-$wgLogo = "https://heine7.de/favicon.png";
-$wgFavicon = "https://heine7.de/favicon.png";
+#$wgLogo = "https://heine7.de/favicon.png";
+#$wgFavicon = "https://heine7.de/favicon.png";
+$wgLogo = "{$wgScriptPath}/resources/assets/favicon.png";
+$wgFavicon = "{$wgScriptPath}/resources/assets/favicon.png";
 
 ## UPO means: this is also a user preference option
 

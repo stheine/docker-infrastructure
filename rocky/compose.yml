@@ -933,6 +933,7 @@ services:
       - mediawiki-images:/var/www/html/images
       - ./mediawiki/LocalSettings.php:/var/www/html/LocalSettings.php:ro
       - ./mediawiki/php.ini:/usr/local/etc/php/php.ini:ro
+      - ./mediawiki/favicon.png:/var/www/html/resources/assets/favicon.png:ro
 
   mediawiki-database:
     restart: always
