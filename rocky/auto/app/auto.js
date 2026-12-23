@@ -50,6 +50,7 @@ const clientId        = `${hostname}-${Math.random().toString(16).slice(2, 8)}`;
 let   chargeCurrentSofort;
 let   chargeEndTimeout;
 let   chargeStartTimeout;
+let   ladeendeTimeout;
 let   ladestartLevel;
 let   lastChargeUpdate;
 let   lastLadeleistungKw;
@@ -903,16 +904,23 @@ mqttClient.on('message', async(topic, messageBuffer) => {
           ladestartLevel = vwBatterySocPct;
 
           if(vwBatterySocPct !== vwTargetSocPct) {
-            await mqttClient.publishAsync(`mqtt-notify/notify`, JSON.stringify({
-              priority: -1,
-              sound:    'none',
-              title:    '🚗 Auto',
-              message:  `Ladestart bei ${vwBatterySocPct}%`,
-            }));
+            if(ladeendeTimeout) {
+              clearTimeout(ladeendeTimeout);
+              ladeendeTimeout = null;
+            } else {
+              await mqttClient.publishAsync(`mqtt-notify/notify`, JSON.stringify({
+                priority: -1,
+                sound:    'none',
+                title:    '🚗 Auto',
+                message:  `Ladestart bei ${vwBatterySocPct}%`,
+              }));
+            }
           }
         } else if(wallboxState === 'Lädt' && newWallboxState !== 'Lädt') {
           if(vwBatterySocPct !== ladestartLevel) {
-            setTimeout(async() => {
+            ladeendeTimeout = setTimeout(async() => {
+              ladeendeTimeout = null;
+
               await mqttClient.publishAsync(`mqtt-notify/notify`, JSON.stringify({
                 priority: -1,
                 sound:    'none',
