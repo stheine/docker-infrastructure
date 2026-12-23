@@ -12,6 +12,7 @@
 #  7273 paperless              http://192.168.6.5:7273/
 #  8008 portainer              http://192.168.6.5:8008/
 #  8080 nextcloud aio          https://192.168.6.5:8080/
+#  8096 jellyfin               http://192.168.6.5:8096/
 #  8123 homeassistant          http://192.168.6.5:8123/
 #  8285 vaultwarden            http://192.168.6.5:8285/ https://bitwarden.heine7.de https://bitwarden.heine7.de/admin
 #  8925 hivemq-mqtt-web-client http://192.168.6.5:8925/
@@ -196,6 +197,20 @@ volumes:
       device: /mnt/qnap/linux/data/jalousie
       o: bind
 
+  jellyfin-cache:
+    driver: local
+    driver_opts:
+      type: none
+      device: /mnt/qnap/linux/data/jellyfin/cache
+      o: bind
+
+  jellyfin-config:
+    driver: local
+    driver_opts:
+      type: none
+      device: /mnt/qnap/linux/data/jellyfin/config
+      o: bind
+
   letsencrypt:
     driver: local
     driver_opts:
@@ -222,6 +237,13 @@ volumes:
     driver_opts:
       type: none
       device: /mnt/qnap/Data/Docs
+      o: bind
+
+  media_disk:
+    driver: local
+    driver_opts:
+      type: none
+      device: /mnt/disk
       o: bind
 
   media_filme:
@@ -916,6 +938,34 @@ services:
     hostname: internet-connected
     volumes:
       - ./internet-connected/app:/app
+
+  jellyfin:
+    image: jellyfin/jellyfin
+    restart: always
+    hostname: jellyfin
+    user: 1000:1000
+    ports:
+      - 8096:8096/tcp
+      - 7359:7359/udp
+    volumes:
+      - jellyfin-cache:/cache
+      - jellyfin-config:/config
+      - media_disk:/media/disk:ro
+      - media_musik:/media/musik:ro
+#      - type: bind
+#        source: /path/to/media
+#        target: /media
+#      # Optional - extra fonts to be used during transcoding with subtitle burn-in
+#      - type: bind
+#        source: /path/to/fonts
+#        target: /usr/local/share/fonts/custom
+#        read_only: true
+#    # Optional - alternative address used for autodiscovery
+#    environment:
+#      - JELLYFIN_PublishedServerUrl=http://example.com
+#    # Optional - may be necessary for docker healthcheck to pass if running in host network mode
+#    extra_hosts:
+#      - 'host.docker.internal:host-gateway'
 
   matterjs-server:
     restart: always
