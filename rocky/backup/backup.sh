@@ -144,7 +144,7 @@ function backup() {
     # - Wordpress Database, see above
     # - Immich
     # - NextCloud
-    if [[ "${dir}" =~ ^(immich|nextcloud-backup|nextcloud-data|paperless|paperless-consume|wordpress-database)$ ]]; then
+    if [[ "${dir}" =~ ^(immich|jellyfin|nextcloud-backup|nextcloud-data|paperless|paperless-consume|wordpress-database)$ ]]; then
       continue
     fi
 
